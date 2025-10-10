@@ -1,0 +1,32 @@
+package com.example.ElectroMarket.model;
+
+import jakarta.persistence.*;
+import lombok.*;
+
+@Entity
+@Table(name = "cliente")
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class Cliente {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long idCliente;
+
+    @Column(nullable = false, length = 100)
+    private String nombre;
+
+    @Column(length = 200)
+    private String direccion;
+
+    @Column(length = 20)
+    private String telefono;
+
+    @Column(nullable = false, unique = true, length = 100)
+    private String correo;
+
+    @Column(nullable = false, length = 100)
+    private String contrasena;
+}
