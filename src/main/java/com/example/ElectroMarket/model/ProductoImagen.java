@@ -2,6 +2,7 @@ package com.example.ElectroMarket.model;
 
 import jakarta.persistence.*;
 import lombok.*;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 @Entity
 @Table(name = "producto_imagen")
@@ -18,10 +19,11 @@ public class ProductoImagen {
     @Column(nullable = false, length = 255)
     private String urlImagen;
 
-    @Column(length = 1)
-    private String principal; // 'S' o 'N'
+    @Column(columnDefinition = "CHAR(1) DEFAULT 'N'")
+    private String principal;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_producto", nullable = false)
+    @JsonIgnore // ✅ Esto evita la recursión
     private Producto producto;
 }

@@ -1,7 +1,9 @@
-package com.example.ElectroMarket.service;
+package com.example.ElectroMarket.service.impl;
 
 import com.example.ElectroMarket.model.Usuario;
 import com.example.ElectroMarket.repository.UsuarioRepository;
+import com.example.ElectroMarket.service.UsuarioService;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 

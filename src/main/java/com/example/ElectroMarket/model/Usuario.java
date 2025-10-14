@@ -1,6 +1,6 @@
 package com.example.ElectroMarket.model;
 
-
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -10,6 +10,7 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 public class Usuario {
 
     @Id
@@ -25,8 +26,8 @@ public class Usuario {
     @Column(nullable = false, length = 100)
     private String contrasena;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_rol", nullable = false)
-    @com.fasterxml.jackson.annotation.JsonBackReference // evita ciclo infinito al serializar Usuario -> Rol
+    @JsonIgnoreProperties({"usuarios", "hibernateLazyInitializer", "handler"})
     private Rol rol;
 }

@@ -12,6 +12,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/usuarios")
@@ -39,39 +41,95 @@ public class UsuarioController {
     @PostMapping
     public ResponseEntity<Object> crear(@RequestBody UsuarioRequest request) {
         logger.info("POST /api/usuarios recibida: correo={}", request.getCorreo());
-        // Buscar rol por id
-        if (request.getRol() == null || request.getRol().getIdRol() == null) {
-            logger.warn("Rol ausente en request");
-            return ResponseEntity.badRequest().body("Rol ausente en request");
+        
+        // Verificar si el correo ya existe
+        if (usuarioService.buscarPorCorreo(request.getCorreo()).isPresent()) {
+            return ResponseEntity.badRequest().body("El correo ya está registrado");
         }
-        Long rolId = request.getRol().getIdRol();
-        logger.info("Buscando rol id={}...", rolId);
-        Rol rol = rolService.buscarPorId(rolId).orElse(null);
-        if (rol == null) {
-            logger.warn("Rol no encontrado: id={}", rolId);
-            return ResponseEntity.badRequest().body("Rol no encontrado: id=" + rolId);
-        }
+        
+        // Buscar rol Admin por defecto (ID 1)
+        Rol rolAdmin = rolService.buscarPorId(1L)
+                .orElseThrow(() -> new RuntimeException("Rol Admin no encontrado"));
 
         Usuario usuario = new Usuario();
         usuario.setNombre(request.getNombre());
         usuario.setCorreo(request.getCorreo());
         usuario.setContrasena(request.getContrasena());
-        usuario.setRol(rol);
+        usuario.setRol(rolAdmin);
 
-        logger.info("Guardando usuario en BD... (inicio)");
+        logger.info("Guardando usuario en BD...");
         Usuario creado = usuarioService.guardar(usuario);
         logger.info("Usuario guardado con id={}", creado.getIdUsuario());
-        return ResponseEntity.created(java.net.URI.create("/api/usuarios/" + creado.getIdUsuario())).body(creado.getIdUsuario());
+        
+        return ResponseEntity.ok(creado);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Usuario> actualizar(@PathVariable Long id, @RequestBody Usuario usuario) {
-        return ResponseEntity.ok(usuarioService.actualizar(id, usuario));
+    public ResponseEntity<?> actualizar(@PathVariable Long id, @RequestBody UsuarioRequest request) {
+        try {
+            logger.info("PUT /api/usuarios/{} recibida", id);
+            
+            // Buscar usuario existente
+            Usuario usuarioExistente = usuarioService.buscarPorId(id)
+                    .orElseThrow(() -> new RuntimeException("Usuario no encontrado con id: " + id));
+
+            // Verificar si el correo ya existe en otro usuario
+            if (!usuarioExistente.getCorreo().equals(request.getCorreo())) {
+                Optional<Usuario> usuarioConMismoCorreo = usuarioService.buscarPorCorreo(request.getCorreo());
+                if (usuarioConMismoCorreo.isPresent() && !usuarioConMismoCorreo.get().getIdUsuario().equals(id)) {
+                    return ResponseEntity.badRequest().body("El correo ya está en uso por otro usuario");
+                }
+            }
+
+            // Actualizar datos básicos
+            usuarioExistente.setNombre(request.getNombre());
+            usuarioExistente.setCorreo(request.getCorreo());
+            
+            // Solo actualizar contraseña si se proporciona una nueva y no está vacía
+            if (request.getContrasena() != null && !request.getContrasena().trim().isEmpty()) {
+                usuarioExistente.setContrasena(request.getContrasena());
+                logger.info("Contraseña actualizada para usuario id={}", id);
+            } else {
+                logger.info("Contraseña no modificada para usuario id={}", id);
+            }
+
+            Usuario actualizado = usuarioService.guardar(usuarioExistente);
+            logger.info("Usuario actualizado exitosamente: id={}", id);
+            
+            return ResponseEntity.ok(actualizado);
+
+        } catch (Exception e) {
+            logger.error("Error al actualizar usuario: {}", e.getMessage());
+            return ResponseEntity.badRequest().body("Error al actualizar usuario: " + e.getMessage());
+        }
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> eliminar(@PathVariable Long id) {
-        usuarioService.eliminar(id);
-        return ResponseEntity.noContent().build();
+    public ResponseEntity<?> eliminar(@PathVariable Long id) {
+        try {
+            logger.info("DELETE /api/usuarios/{} recibida", id);
+            
+            // Verificar que el usuario existe
+            Usuario usuario = usuarioService.buscarPorId(id)
+                    .orElseThrow(() -> new RuntimeException("Usuario no encontrado con id: " + id));
+
+            // Verificar que no sea el último admin
+            List<Usuario> admins = usuarioService.listar().stream()
+                    .filter(u -> u.getRol().getIdRol().equals(1L))
+                    .collect(Collectors.toList());
+
+            if (admins.size() <= 1 && usuario.getRol().getIdRol().equals(1L)) {
+                return ResponseEntity.badRequest().body("No se puede eliminar el único administrador del sistema");
+            }
+
+            usuarioService.eliminar(id);
+            logger.info("Usuario eliminado exitosamente: id={}", id);
+            
+            return ResponseEntity.ok().body("Usuario eliminado exitosamente");
+
+        } catch (Exception e) {
+            logger.error("Error al eliminar usuario: {}", e.getMessage());
+            return ResponseEntity.badRequest().body("Error al eliminar usuario: " + e.getMessage());
+        }
     }
 }

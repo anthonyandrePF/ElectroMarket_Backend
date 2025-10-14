@@ -29,4 +29,15 @@ public class DetalleVenta {
 
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal precioUnitario;
+
+       @Transient // no se almacena directamente, se calcula al vuelo
+    private BigDecimal subtotal;
+
+    public BigDecimal getSubtotal() {
+        if (precioUnitario != null && cantidad != null) {
+            return precioUnitario.multiply(BigDecimal.valueOf(cantidad)); // ✅ CORRECTO
+        }
+        return BigDecimal.ZERO;
+}
+
 }

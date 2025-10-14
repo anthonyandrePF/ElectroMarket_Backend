@@ -7,10 +7,4 @@ public class UsuarioRequest {
     private String nombre;
     private String correo;
     private String contrasena;
-    private RolRef rol;
-
-    @Data
-    public static class RolRef {
-        private Long idRol;
-    }
 }
