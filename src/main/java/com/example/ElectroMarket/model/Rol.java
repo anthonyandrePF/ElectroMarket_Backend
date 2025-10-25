@@ -1,7 +1,5 @@
 package com.example.ElectroMarket.model;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
-
 import jakarta.persistence.*;
 import lombok.*;
 import java.util.List;
