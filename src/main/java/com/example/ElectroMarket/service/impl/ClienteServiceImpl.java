@@ -45,6 +45,9 @@ public class ClienteServiceImpl implements ClienteService {
                     c.setTelefono(cliente.getTelefono());
                     c.setCorreo(cliente.getCorreo());
                     c.setContrasena(cliente.getContrasena());
+                    if (cliente.getRol() != null) {
+                        c.setRol(cliente.getRol());
+                    }
                     return clienteRepository.save(c);
                 }).orElseThrow(() -> new RuntimeException("Cliente no encontrado"));
     }

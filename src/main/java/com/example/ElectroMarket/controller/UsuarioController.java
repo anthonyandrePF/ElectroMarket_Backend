@@ -41,12 +41,12 @@ public class UsuarioController {
     @PostMapping
     public ResponseEntity<Object> crear(@RequestBody UsuarioRequest request) {
         logger.info("POST /api/usuarios recibida: correo={}", request.getCorreo());
-        
+
         // Verificar si el correo ya existe
         if (usuarioService.buscarPorCorreo(request.getCorreo()).isPresent()) {
             return ResponseEntity.badRequest().body("El correo ya está registrado");
         }
-        
+
         // Buscar rol Admin por defecto (ID 1)
         Rol rolAdmin = rolService.buscarPorId(1L)
                 .orElseThrow(() -> new RuntimeException("Rol Admin no encontrado"));
@@ -54,13 +54,13 @@ public class UsuarioController {
         Usuario usuario = new Usuario();
         usuario.setNombre(request.getNombre());
         usuario.setCorreo(request.getCorreo());
-        usuario.setContrasena(request.getContrasena());
+        usuario.setContrasena(request.getContrasena()); // ✅ el encriptado ahora se hace en el servicio
         usuario.setRol(rolAdmin);
 
         logger.info("Guardando usuario en BD...");
         Usuario creado = usuarioService.guardar(usuario);
         logger.info("Usuario guardado con id={}", creado.getIdUsuario());
-        
+
         return ResponseEntity.ok(creado);
     }
 
@@ -68,7 +68,7 @@ public class UsuarioController {
     public ResponseEntity<?> actualizar(@PathVariable Long id, @RequestBody UsuarioRequest request) {
         try {
             logger.info("PUT /api/usuarios/{} recibida", id);
-            
+
             // Buscar usuario existente
             Usuario usuarioExistente = usuarioService.buscarPorId(id)
                     .orElseThrow(() -> new RuntimeException("Usuario no encontrado con id: " + id));
@@ -84,8 +84,8 @@ public class UsuarioController {
             // Actualizar datos básicos
             usuarioExistente.setNombre(request.getNombre());
             usuarioExistente.setCorreo(request.getCorreo());
-            
-            // Solo actualizar contraseña si se proporciona una nueva y no está vacía
+
+            // ✅ Contraseña actualizada solo si se envía
             if (request.getContrasena() != null && !request.getContrasena().trim().isEmpty()) {
                 usuarioExistente.setContrasena(request.getContrasena());
                 logger.info("Contraseña actualizada para usuario id={}", id);
@@ -95,7 +95,7 @@ public class UsuarioController {
 
             Usuario actualizado = usuarioService.guardar(usuarioExistente);
             logger.info("Usuario actualizado exitosamente: id={}", id);
-            
+
             return ResponseEntity.ok(actualizado);
 
         } catch (Exception e) {
@@ -108,7 +108,7 @@ public class UsuarioController {
     public ResponseEntity<?> eliminar(@PathVariable Long id) {
         try {
             logger.info("DELETE /api/usuarios/{} recibida", id);
-            
+
             // Verificar que el usuario existe
             Usuario usuario = usuarioService.buscarPorId(id)
                     .orElseThrow(() -> new RuntimeException("Usuario no encontrado con id: " + id));
@@ -124,7 +124,7 @@ public class UsuarioController {
 
             usuarioService.eliminar(id);
             logger.info("Usuario eliminado exitosamente: id={}", id);
-            
+
             return ResponseEntity.ok().body("Usuario eliminado exitosamente");
 
         } catch (Exception e) {

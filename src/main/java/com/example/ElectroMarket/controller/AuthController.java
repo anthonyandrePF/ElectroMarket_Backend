@@ -7,7 +7,9 @@ import com.example.ElectroMarket.model.Rol;
 import com.example.ElectroMarket.service.UsuarioService;
 import com.example.ElectroMarket.service.RolService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
@@ -21,88 +23,109 @@ public class AuthController {
 
     private final UsuarioService usuarioService;
     private final RolService rolService;
+    private final PasswordEncoder passwordEncoder;
 
-    // ✅ MÉTODO DE PRUEBA - AGREGAR ESTO
+    // ✅ Endpoint de prueba para verificar conexión
     @GetMapping("/test")
     public String test() {
-        return "Backend funcionando correctamente!";
+        return "✅ Backend funcionando correctamente!";
     }
 
-    // LOGIN para usuarios del sistema (solo rol Admin)
+    // ✅ LOGIN (POST)
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequest loginRequest) {
         try {
             // Buscar usuario por correo
-            Usuario usuario = usuarioService.buscarPorCorreo(loginRequest.getCorreo())
-                    .orElse(null);
+            Usuario usuario = usuarioService.buscarPorCorreo(loginRequest.getCorreo()).orElse(null);
 
             if (usuario == null) {
-                return ResponseEntity.status(401).body("Usuario no encontrado");
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body(Map.of("success", false, "message", "❌ Usuario no encontrado"));
             }
 
-            // Validar contraseña
-            if (!usuario.getContrasena().equals(loginRequest.getContrasena())) {
-                return ResponseEntity.status(401).body("Contraseña incorrecta");
+            // Verificar contraseña (usa BCrypt si está encriptada)
+            boolean contrasenaValida = passwordEncoder.matches(
+                    loginRequest.getContrasena(),
+                    usuario.getContrasena());
+
+            if (!contrasenaValida) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body(Map.of("success", false, "message", "❌ Contraseña incorrecta"));
             }
 
-            // Validar que sea Admin (rol 1)
+            // ✅ Si deseas permitir acceso a todos (no solo admin), comenta este bloque:
+            if (usuario.getRol() == null || usuario.getRol().getIdRol() == null) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(Map.of("success", false, "message", "⚠️ El usuario no tiene un rol asignado"));
+            }
+
             if (!usuario.getRol().getIdRol().equals(1L)) {
-                return ResponseEntity.status(403).body("Acceso denegado: solo administradores");
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(Map.of("success", false, "message", "🚫 Acceso denegado: solo administradores"));
             }
 
-            // Respuesta exitosa
+            // ✅ Login exitoso
             Map<String, Object> response = new HashMap<>();
             response.put("success", true);
-            response.put("message", "Login exitoso");
-            response.put("usuario", usuario);
-            
+            response.put("message", "✅ Login exitoso");
+            response.put("usuario", Map.of(
+                    "id", usuario.getIdUsuario(),
+                    "nombre", usuario.getNombre(),
+                    "correo", usuario.getCorreo(),
+                    "rol", usuario.getRol().getNombre()));
+
             return ResponseEntity.ok(response);
 
         } catch (Exception e) {
-            return ResponseEntity.status(500).body("Error interno del servidor");
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("success", false, "message", "⚠️ Error interno del servidor: " + e.getMessage()));
         }
     }
 
-    // REGISTRO para nuevos usuarios del sistema (siempre con rol Admin - 1)
+    // ✅ REGISTRO (POST)
     @PostMapping("/registro")
     public ResponseEntity<?> registro(@RequestBody UsuarioRequest request) {
         try {
-            // Verificar si el correo ya existe
             if (usuarioService.buscarPorCorreo(request.getCorreo()).isPresent()) {
-                Map<String, Object> errorResponse = new HashMap<>();
-                errorResponse.put("success", false);
-                errorResponse.put("message", "El correo ya está registrado");
-                return ResponseEntity.badRequest().body(errorResponse);
+                return ResponseEntity.badRequest()
+                        .body(Map.of("success", false, "message", "⚠️ El correo ya está registrado"));
             }
 
-            // Buscar rol Admin (ID 1)
             Rol rolAdmin = rolService.buscarPorId(1L)
-                    .orElseThrow(() -> new RuntimeException("Rol Admin no encontrado"));
+                    .orElseThrow(() -> new RuntimeException("❌ Rol Admin no encontrado"));
 
-            // Crear nuevo usuario con rol Admin
             Usuario usuario = Usuario.builder()
                     .nombre(request.getNombre())
                     .correo(request.getCorreo())
-                    .contrasena(request.getContrasena())
+                    .contrasena(passwordEncoder.encode(request.getContrasena()))
                     .rol(rolAdmin)
                     .build();
 
-            // Guardar usuario
             Usuario usuarioCreado = usuarioService.guardar(usuario);
 
-            // Respuesta exitosa
             Map<String, Object> response = new HashMap<>();
             response.put("success", true);
-            response.put("message", "Usuario registrado exitosamente");
-            response.put("usuario", usuarioCreado);
+            response.put("message", "✅ Usuario registrado exitosamente");
+            response.put("usuario", Map.of(
+                    "id", usuarioCreado.getIdUsuario(),
+                    "nombre", usuarioCreado.getNombre(),
+                    "correo", usuarioCreado.getCorreo(),
+                    "rol", usuarioCreado.getRol().getNombre()));
 
             return ResponseEntity.ok(response);
 
         } catch (Exception e) {
-            Map<String, Object> errorResponse = new HashMap<>();
-            errorResponse.put("success", false);
-            errorResponse.put("message", "Error interno del servidor: " + e.getMessage());
-            return ResponseEntity.status(500).body(errorResponse);
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("success", false, "message", "⚠️ Error interno del servidor: " + e.getMessage()));
         }
+    }
+
+    // ✅ Para evitar el error "Request method 'GET' not supported"
+    @GetMapping("/login")
+    public ResponseEntity<String> loginGetHandler() {
+        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
+                .body("⚠️ Este endpoint solo admite solicitudes POST para iniciar sesión.");
     }
 }

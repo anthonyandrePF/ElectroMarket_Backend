@@ -15,12 +15,12 @@ public class WebConfig {
             public void addCorsMappings(CorsRegistry registry) {
                 registry.addMapping("/**") // aplica a todas las rutas del backend
                         .allowedOrigins(
-                                "http://localhost:3000",   // para Create React App
-                                "http://localhost:5173"    // para Vite
-                        )
+                                "http://localhost:5173", // para Vite
+                                "http://localhost:3000" // para Create React App
+                )
                         .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
                         .allowedHeaders("*")
-                        .allowCredentials(true); // permite el uso de cookies o tokens
+                        .allowCredentials(true); // permite cookies o tokens si los usas
             }
         };
     }

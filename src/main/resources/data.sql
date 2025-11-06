@@ -316,3 +316,13 @@ INSERT INTO detalle_venta (id_venta, id_producto, cantidad, precio_unitario) VAL
 COMMIT;
 
 
+-- se agrega el campo id_rol a la tabla cliente
+
+ALTER TABLE cliente
+ADD id_rol NUMBER;
+
+ALTER TABLE cliente
+ADD CONSTRAINT fk_cliente_rol
+FOREIGN KEY (id_rol)
+REFERENCES roles(id_rol);
+
