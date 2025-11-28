@@ -1,55 +1,51 @@
 package com.example.ElectroMarket.service.impl;
 
 import com.example.ElectroMarket.model.DetalleVenta;
+import com.example.ElectroMarket.model.Venta;
 import com.example.ElectroMarket.repository.DetalleVentaRepository;
+import com.example.ElectroMarket.repository.VentaRepository;
 import com.example.ElectroMarket.service.DetalleVentaService;
-
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
 
 @Service
-@RequiredArgsConstructor
 public class DetalleVentaServiceImpl implements DetalleVentaService {
 
-    private final DetalleVentaRepository detalleVentaRepository;
+    @Autowired
+    private DetalleVentaRepository detalleVentaRepository;
+
+    @Autowired
+    private VentaRepository ventaRepository;
 
     @Override
-    public List<DetalleVenta> listarPorVenta(Long ventaId) {
-        return detalleVentaRepository.findByVentaIdVenta(ventaId);
+    public List<DetalleVenta> obtenerDetallesPorVenta(Long idVenta) {
+        return detalleVentaRepository.findByVenta_IdVenta(idVenta);
     }
 
     @Override
-    public Optional<DetalleVenta> buscarPorId(Long id) {
-        return detalleVentaRepository.findById(id);
-    }
-
-    @Override
-    public DetalleVenta guardar(DetalleVenta detalle) {
+    public DetalleVenta guardarDetalle(DetalleVenta detalle) {
         return detalleVentaRepository.save(detalle);
     }
 
     @Override
-    public void eliminar(Long id) {
-        detalleVentaRepository.deleteById(id);
+    public void eliminarDetalle(Long idDetalle) {
+        detalleVentaRepository.deleteById(idDetalle);
     }
 
     @Override
-    public DetalleVenta actualizar(Long id, DetalleVenta detalle) {
-        Optional<DetalleVenta> existente = detalleVentaRepository.findById(id);
-        if (existente.isPresent()) {
-            DetalleVenta actualizado = existente.get();
-            // Actualiza los campos necesarios aquí, por ejemplo:
-            actualizado.setCantidad(detalle.getCantidad());
-            actualizado.setPrecioUnitario(detalle.getPrecioUnitario());
-            actualizado.setProducto(detalle.getProducto());
-            actualizado.setVenta(detalle.getVenta());
-            // Agrega otros campos según sea necesario
-            return detalleVentaRepository.save(actualizado);
-        } else {
-            throw new RuntimeException("DetalleVenta no encontrado con id: " + id);
-        }
+    public void eliminarDetallesPorVenta(Long idVenta) {
+        Optional<Venta> ventaOpt = ventaRepository.findById(idVenta);
+        ventaOpt.ifPresent(detalleVentaRepository::deleteByVenta);
+    }
+
+    // 🔹 NUEVO: Eliminar todos los detalles de ventas asociados a un producto
+    @Override
+    @Transactional
+    public void eliminarPorProducto(Long idProducto) {
+        detalleVentaRepository.deleteByProducto_IdProducto(idProducto);
     }
 }

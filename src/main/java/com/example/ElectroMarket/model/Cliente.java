@@ -2,6 +2,7 @@ package com.example.ElectroMarket.model;
 
 import jakarta.persistence.*;
 import lombok.*;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 @Entity
 @Table(name = "cliente")
@@ -9,6 +10,7 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 public class Cliente {
 
     @Id
@@ -17,6 +19,9 @@ public class Cliente {
 
     @Column(nullable = false, length = 100)
     private String nombre;
+
+    @Column(nullable = false, length = 100)
+    private String apellido;
 
     @Column(length = 200)
     private String direccion;
@@ -29,4 +34,15 @@ public class Cliente {
 
     @Column(nullable = false, length = 100)
     private String contrasena;
+
+    @Column(nullable = false, length = 20)
+    private String dni;
+
+    @Column(nullable = false, columnDefinition = "CHAR(1) DEFAULT 'S'")
+    private String activo;
+
+    // ✅ AGREGAR RELACIÓN CON ROL
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "id_rol", nullable = false)
+    private Rol rol;
 }

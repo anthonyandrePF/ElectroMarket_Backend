@@ -1,13 +1,19 @@
 package com.example.ElectroMarket.service;
 
 import com.example.ElectroMarket.model.DetalleVenta;
+
 import java.util.List;
-import java.util.Optional;
 
 public interface DetalleVentaService {
-    List<DetalleVenta> listarPorVenta(Long ventaId);
-    Optional<DetalleVenta> buscarPorId(Long id);
-    DetalleVenta guardar(DetalleVenta detalle);
-    DetalleVenta actualizar(Long id, DetalleVenta detalle);
-    void eliminar(Long id);
+
+    List<DetalleVenta> obtenerDetallesPorVenta(Long idVenta);
+
+    DetalleVenta guardarDetalle(DetalleVenta detalle);
+
+    void eliminarDetalle(Long idDetalle);
+
+    void eliminarDetallesPorVenta(Long idVenta);
+
+    // 🔹 NUEVO
+    void eliminarPorProducto(Long idProducto);
 }

@@ -25,6 +25,6 @@ public class Proveedor {
     private String telefono;
 
     @ManyToOne
-    @JoinColumn(name = "id_usuario", nullable = false)
+    @JoinColumn(name = "id_usuario", nullable = true)
     private Usuario usuario;
 }

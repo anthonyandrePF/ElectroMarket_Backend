@@ -6,6 +6,8 @@ import com.example.ElectroMarket.service.UsuarioService;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+// import org.springframework.security.crypto.password.PasswordEncoder; //
+// import jakarta.annotation.PostConstruct; // ✅ Desactivamos por el momento
 
 import java.util.List;
 import java.util.Optional;
@@ -15,6 +17,7 @@ import java.util.Optional;
 public class UsuarioServiceImpl implements UsuarioService {
 
     private final UsuarioRepository usuarioRepository;
+    //private final PasswordEncoder passwordEncoder; // ✅ Encriptador de contraseñas
 
     @Override
     public List<Usuario> listar() {
@@ -25,14 +28,28 @@ public class UsuarioServiceImpl implements UsuarioService {
     public Optional<Usuario> buscarPorId(Long id) {
         return usuarioRepository.findById(id);
     }
-    
+
     @Override
     public Optional<Usuario> buscarPorCorreo(String correo) {
-        return usuarioRepository.findByCorreo(correo);
+        // ✅ Evita errores por espacios o mayúsculas - búsqueda case-insensitive
+        if (correo == null || correo.isBlank()) {
+            return Optional.empty();
+        }
+        return usuarioRepository.findByCorreoIgnoreCase(correo.trim());
     }
 
     @Override
     public Usuario guardar(Usuario usuario) {
+        // ✅ Normaliza el correo antes de guardar
+        if (usuario.getCorreo() != null) {
+            usuario.setCorreo(usuario.getCorreo().trim().toLowerCase());
+        }
+
+        // ✅ Encripta la contraseña si no lo está aún
+         //if (usuario.getContrasena() != null && !usuario.getContrasena().startsWith("$2a$")) {
+         //    usuario.setContrasena(passwordEncoder.encode(usuario.getContrasena()));
+         //}
+
         return usuarioRepository.save(usuario);
     }
 
@@ -42,7 +59,17 @@ public class UsuarioServiceImpl implements UsuarioService {
                 .map(u -> {
                     u.setNombre(usuario.getNombre());
                     u.setCorreo(usuario.getCorreo());
-                    u.setContrasena(usuario.getContrasena());
+
+                    // ✅ Encripta si se modifica la contraseña / por ahora está desactivado
+                    if (usuario.getContrasena() != null && !usuario.getContrasena().isBlank()) {
+                        // if (!usuario.getContrasena().startsWith("$2a$")) {
+                        //     u.setContrasena(passwordEncoder.encode(usuario.getContrasena()));
+                        // } else {
+                         //    u.setContrasena(usuario.getContrasena());
+                       //  }
+                       u.setContrasena(usuario.getContrasena());
+                    }
+
                     u.setRol(usuario.getRol());
                     return usuarioRepository.save(u);
                 }).orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
@@ -53,5 +80,25 @@ public class UsuarioServiceImpl implements UsuarioService {
         usuarioRepository.deleteById(id);
     }
 
-    
+    @Override
+    public List<Usuario> listarPorRol(String nombreRol) {
+        if (nombreRol == null || nombreRol.isBlank()) {
+            return List.of();
+        }
+        return usuarioRepository.findByRolNombreIgnoreCase(nombreRol.trim());
+    }
+
+    // ✅ Método temporal para encriptar contraseñas existentes en texto plano// por ahora desactivamos
+   // @PostConstruct
+    //public void encriptarContrasenasExistentes() {
+     //   List<Usuario> usuarios = usuarioRepository.findAll();
+     //   for (Usuario u : usuarios) {
+     //       String contrasena = u.getContrasena();
+     //       if (contrasena != null && !contrasena.startsWith("$2a$")) {
+     //           u.setContrasena(passwordEncoder.encode(contrasena));
+      //          usuarioRepository.save(u);
+     //           System.out.println("🔐 Contraseña encriptada para usuario: " + u.getCorreo());
+      //      }
+      //  }
+   // }
 }

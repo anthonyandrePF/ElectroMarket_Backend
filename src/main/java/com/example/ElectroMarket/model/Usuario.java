@@ -5,29 +5,35 @@ import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
-@Table(name = "usuario")
+@Table(name = "usuario", uniqueConstraints = {
+        @UniqueConstraint(columnNames = "correo") // 🔒 asegura unicidad a nivel de BD
+})
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
+@JsonIgnoreProperties({ "hibernateLazyInitializer", "handler" })
 public class Usuario {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @GeneratedValue(strategy = GenerationType.IDENTITY) // ⚠️ Verifica que Oracle use una secuencia o trigger
+    @Column(name = "id_usuario") // ✅ coincide con el nombre exacto de tu tabla Oracle
     private Long idUsuario;
 
-    @Column(nullable = false, length = 100)
+    @Column(name = "nombre", nullable = false, length = 100)
     private String nombre;
 
-    @Column(nullable = false, unique = true, length = 100)
+    @Column(name = "correo", nullable = false, unique = true, length = 100)
     private String correo;
 
-    @Column(nullable = false, length = 100)
+    @Column(name = "contrasena", nullable = false, length = 255) // 🔐 ampliado por longitud del hash BCrypt
     private String contrasena;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "id_rol", nullable = false)
-    @JsonIgnoreProperties({"usuarios", "hibernateLazyInitializer", "handler"})
+    @JsonIgnoreProperties({ "hibernateLazyInitializer", "handler", "usuarios" })
     private Rol rol;
+
+    @Column(nullable = false, columnDefinition = "CHAR(1) DEFAULT 'S'")
+    private String activo;
 }

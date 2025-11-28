@@ -6,13 +6,19 @@ import java.util.List;
 
 @Data
 public class ProductoRequest {
+
     private String nombre;
     private String descripcion;
     private BigDecimal precio;
     private Integer stock;
+
     private Long idCategoria;
+
+    // Proveedor por ID (correcto)
     private Long idProveedor;
-    private Long idMarca;
-    private List<String> imagenes; // Lista de URLs de imágenes
-    private Integer imagenPrincipal; // Índice de la imagen principal
+
+    private long marca;
+
+    private List<String> imagenes; 
+    private Integer imagenPrincipal; 
 }

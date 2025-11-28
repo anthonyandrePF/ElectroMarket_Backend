@@ -1,5 +1,6 @@
 package com.example.ElectroMarket.repository.impl;
 
+import com.example.ElectroMarket.dto.ProductoBajoStockDTO;
 import com.example.ElectroMarket.dto.ProductoMasVendidoDTO;
 import com.example.ElectroMarket.dto.VentasPorDiaDTO;
 import com.example.ElectroMarket.dto.VentasPorMesDTO;
@@ -58,7 +59,7 @@ public class DashboardRepositoryImpl implements DashboardRepository {
 
     @Override
     public Integer obtenerProductosBajoStock() {
-        String sql = "SELECT COUNT(*) FROM producto WHERE stock < 5"; // Productos con menos de 5 unidades
+        String sql = "SELECT COUNT(*) FROM producto WHERE stock < 10"; // Productos con menos de 10 unidades
         return jdbcTemplate.queryForObject(sql, Integer.class);
     }
 
@@ -119,5 +120,30 @@ public class DashboardRepositoryImpl implements DashboardRepository {
         return jdbcTemplate.queryForObject(sql, Long.class);
     }
 
+    @Override
+    public List<ProductoBajoStockDTO> obtenerListaProductosBajoStock() {
+        String sql = "SELECT p.id_producto as idProducto, " +
+                    "p.nombre as nombre, " +
+                    "p.stock as stock, " +
+                    "c.nombre as categoria, " +
+                    "m.nombre as marca, " +
+                    "p.precio as precio " +
+                    "FROM producto p " +
+                    "LEFT JOIN categoria c ON p.id_categoria = c.id_categoria " +
+                    "LEFT JOIN marca m ON p.id_marca = m.id_marca " +
+                    "WHERE p.stock < 10 " +
+                    "ORDER BY p.stock ASC";
+        
+        return jdbcTemplate.query(sql, (rs, rowNum) -> {
+            ProductoBajoStockDTO dto = new ProductoBajoStockDTO();
+            dto.setIdProducto(rs.getLong("idProducto"));
+            dto.setNombre(rs.getString("nombre"));
+            dto.setStock(rs.getInt("stock"));
+            dto.setCategoria(rs.getString("categoria"));
+            dto.setMarca(rs.getString("marca"));
+            dto.setPrecio(rs.getDouble("precio"));
+            return dto;
+        });
+    }
 
 }

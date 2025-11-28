@@ -10,4 +10,5 @@ public interface ProveedorService {
     Proveedor guardar(Proveedor proveedor);
     Proveedor actualizar(Long id, Proveedor proveedor);
     void eliminar(Long id);
+    void eliminar(Long id, boolean force);
 }

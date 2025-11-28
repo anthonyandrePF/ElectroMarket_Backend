@@ -1,5 +1,6 @@
 package com.example.ElectroMarket.repository;
 
+import com.example.ElectroMarket.dto.ProductoBajoStockDTO;
 import com.example.ElectroMarket.dto.ProductoMasVendidoDTO;
 import com.example.ElectroMarket.dto.VentasPorDiaDTO;
 import com.example.ElectroMarket.dto.VentasPorMesDTO;
@@ -18,4 +19,5 @@ public interface DashboardRepository {
     List<VentasPorMesDTO> obtenerVentasPorMes();
     List<VentasPorDiaDTO> obtenerVentasPorDia();
     List<ProductoMasVendidoDTO> obtenerProductosMasVendidos();
+    List<ProductoBajoStockDTO> obtenerListaProductosBajoStock();
 }

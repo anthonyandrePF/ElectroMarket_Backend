@@ -2,6 +2,8 @@ package com.example.ElectroMarket.service.impl;
 
 import com.example.ElectroMarket.model.Marca;
 import com.example.ElectroMarket.repository.MarcaRepository;
+import com.example.ElectroMarket.repository.ProductoRepository;
+import com.example.ElectroMarket.exception.BadRequestException;
 import com.example.ElectroMarket.service.MarcaService;
 
 import lombok.RequiredArgsConstructor;
@@ -15,6 +17,7 @@ import java.util.Optional;
 public class MarcaServiceImpl implements MarcaService {
 
     private final MarcaRepository marcaRepository;
+    private final ProductoRepository productoRepository;
 
     @Override
     public List<Marca> listar() {
@@ -28,6 +31,14 @@ public class MarcaServiceImpl implements MarcaService {
 
     @Override
     public Marca guardar(Marca marca) {
+        // Validar que no exista una marca con el mismo nombre
+        if (marca.getNombre() != null && !marca.getNombre().isBlank()) {
+            var existeMarca = marcaRepository.findByNombreIgnoreCase(marca.getNombre());
+            if (existeMarca.isPresent()) {
+                throw new BadRequestException("Ya existe una marca con el nombre '" + marca.getNombre() + "'.");
+            }
+        }
+        
         return marcaRepository.save(marca);
     }
 
@@ -42,6 +53,14 @@ public class MarcaServiceImpl implements MarcaService {
 
     @Override
     public void eliminar(Long id) {
+        var productos = productoRepository.findByMarca_Nombre(marcaRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Marca no encontrada")).getNombre());
+        
+        if (productos != null && !productos.isEmpty()) {
+            throw new BadRequestException("No se puede eliminar la marca: existen " + productos.size() + " producto(s) asociado(s).");
+        }
+
         marcaRepository.deleteById(id);
     }
 }
+

@@ -1,6 +1,7 @@
 package com.example.ElectroMarket.service.impl;
 
 import com.example.ElectroMarket.dto.DashboardDTO;
+import com.example.ElectroMarket.dto.ProductoBajoStockDTO;
 import com.example.ElectroMarket.dto.ProductoMasVendidoDTO;
 import com.example.ElectroMarket.dto.VentasPorDiaDTO;
 import com.example.ElectroMarket.dto.VentasPorMesDTO;
@@ -59,5 +60,10 @@ public class DashboardServiceImpl implements DashboardService {
     @Override
     public List<ProductoMasVendidoDTO> obtenerProductosMasVendidos() {
         return dashboardRepository.obtenerProductosMasVendidos();
+    }
+
+    @Override
+    public List<ProductoBajoStockDTO> obtenerProductosBajoStock() {
+        return dashboardRepository.obtenerListaProductosBajoStock();
     }
 }

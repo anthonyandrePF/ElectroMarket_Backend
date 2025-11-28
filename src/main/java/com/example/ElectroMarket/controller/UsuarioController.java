@@ -3,6 +3,7 @@ package com.example.ElectroMarket.controller;
 import com.example.ElectroMarket.model.Usuario;
 import com.example.ElectroMarket.model.Rol;
 import com.example.ElectroMarket.service.UsuarioService;
+import com.example.ElectroMarket.service.ClienteService;
 import com.example.ElectroMarket.service.RolService;
 import com.example.ElectroMarket.dto.UsuarioRequest;
 import lombok.RequiredArgsConstructor;
@@ -24,11 +25,17 @@ public class UsuarioController {
     private static final Logger logger = LoggerFactory.getLogger(UsuarioController.class);
 
     private final UsuarioService usuarioService;
+    private final ClienteService clienteService;
     private final RolService rolService;
 
     @GetMapping
     public ResponseEntity<List<Usuario>> listar() {
         return ResponseEntity.ok(usuarioService.listar());
+    }
+
+    @GetMapping("/vendedores")
+    public ResponseEntity<List<Usuario>> listarVendedores() {
+        return ResponseEntity.ok(usuarioService.listarPorRol("Vendedor"));
     }
 
     @GetMapping("/{id}")
@@ -41,26 +48,38 @@ public class UsuarioController {
     @PostMapping
     public ResponseEntity<Object> crear(@RequestBody UsuarioRequest request) {
         logger.info("POST /api/usuarios recibida: correo={}", request.getCorreo());
-        
-        // Verificar si el correo ya existe
-        if (usuarioService.buscarPorCorreo(request.getCorreo()).isPresent()) {
-            return ResponseEntity.badRequest().body("El correo ya está registrado");
-        }
-        
-        // Buscar rol Admin por defecto (ID 1)
-        Rol rolAdmin = rolService.buscarPorId(1L)
-                .orElseThrow(() -> new RuntimeException("Rol Admin no encontrado"));
 
+        // Verificar si el correo ya existe en usuarios
+        if (usuarioService.buscarPorCorreo(request.getCorreo()).isPresent()) {
+            return ResponseEntity.badRequest().body("⚠️ El correo ya está registrado por otro usuario");
+        }
+
+        // Verificar si el correo ya existe en clientes
+        if (clienteService.buscarPorCorreo(request.getCorreo()).isPresent()) {
+            return ResponseEntity.badRequest().body("⚠️ El correo ya está registrado por un cliente");
+        }
+
+        // Buscar rol por id si se envía, si no usar Admin (ID 1)
+        Rol rolAsignado;
+        if (request.getIdRol() != null) {
+            rolAsignado = rolService.buscarPorId(request.getIdRol())
+                .orElseThrow(() -> new RuntimeException("Rol no encontrado con id: " + request.getIdRol()));
+        } else {
+            rolAsignado = rolService.buscarPorId(1L)
+                .orElseThrow(() -> new RuntimeException("Rol Admin no encontrado"));
+        }
         Usuario usuario = new Usuario();
         usuario.setNombre(request.getNombre());
         usuario.setCorreo(request.getCorreo());
-        usuario.setContrasena(request.getContrasena());
-        usuario.setRol(rolAdmin);
+        usuario.setContrasena(request.getContrasena()); // ✅ el encriptado ahora se hace en el servicio
+        usuario.setRol(rolAsignado);
+        // Estado activo/inactivo: usar valor enviado o por defecto 'S'
+        usuario.setActivo(request.getActivo() != null ? request.getActivo() : "S");
 
         logger.info("Guardando usuario en BD...");
         Usuario creado = usuarioService.guardar(usuario);
         logger.info("Usuario guardado con id={}", creado.getIdUsuario());
-        
+
         return ResponseEntity.ok(creado);
     }
 
@@ -68,24 +87,29 @@ public class UsuarioController {
     public ResponseEntity<?> actualizar(@PathVariable Long id, @RequestBody UsuarioRequest request) {
         try {
             logger.info("PUT /api/usuarios/{} recibida", id);
-            
+
             // Buscar usuario existente
             Usuario usuarioExistente = usuarioService.buscarPorId(id)
                     .orElseThrow(() -> new RuntimeException("Usuario no encontrado con id: " + id));
 
-            // Verificar si el correo ya existe en otro usuario
+            // Verificar si el correo ya existe en otro usuario o cliente
             if (!usuarioExistente.getCorreo().equals(request.getCorreo())) {
                 Optional<Usuario> usuarioConMismoCorreo = usuarioService.buscarPorCorreo(request.getCorreo());
                 if (usuarioConMismoCorreo.isPresent() && !usuarioConMismoCorreo.get().getIdUsuario().equals(id)) {
-                    return ResponseEntity.badRequest().body("El correo ya está en uso por otro usuario");
+                    return ResponseEntity.badRequest().body("⚠️ El correo ya está en uso por otro usuario");
+                }
+                
+                // Verificar también en clientes
+                if (clienteService.buscarPorCorreo(request.getCorreo()).isPresent()) {
+                    return ResponseEntity.badRequest().body("⚠️ El correo ya está registrado por un cliente");
                 }
             }
 
             // Actualizar datos básicos
             usuarioExistente.setNombre(request.getNombre());
             usuarioExistente.setCorreo(request.getCorreo());
-            
-            // Solo actualizar contraseña si se proporciona una nueva y no está vacía
+
+            // ✅ Contraseña actualizada solo si se envía
             if (request.getContrasena() != null && !request.getContrasena().trim().isEmpty()) {
                 usuarioExistente.setContrasena(request.getContrasena());
                 logger.info("Contraseña actualizada para usuario id={}", id);
@@ -93,9 +117,21 @@ public class UsuarioController {
                 logger.info("Contraseña no modificada para usuario id={}", id);
             }
 
+            // Actualizar rol si se proporciona
+            if (request.getIdRol() != null) {
+                Rol nuevoRol = rolService.buscarPorId(request.getIdRol())
+                        .orElseThrow(() -> new RuntimeException("Rol no encontrado con id: " + request.getIdRol()));
+                usuarioExistente.setRol(nuevoRol);
+            }
+
+            // Actualizar estado activo/inactivo si se envía
+            if (request.getActivo() != null) {
+                usuarioExistente.setActivo(request.getActivo());
+            }
+
             Usuario actualizado = usuarioService.guardar(usuarioExistente);
             logger.info("Usuario actualizado exitosamente: id={}", id);
-            
+
             return ResponseEntity.ok(actualizado);
 
         } catch (Exception e) {
@@ -108,7 +144,7 @@ public class UsuarioController {
     public ResponseEntity<?> eliminar(@PathVariable Long id) {
         try {
             logger.info("DELETE /api/usuarios/{} recibida", id);
-            
+
             // Verificar que el usuario existe
             Usuario usuario = usuarioService.buscarPorId(id)
                     .orElseThrow(() -> new RuntimeException("Usuario no encontrado con id: " + id));
@@ -124,7 +160,7 @@ public class UsuarioController {
 
             usuarioService.eliminar(id);
             logger.info("Usuario eliminado exitosamente: id={}", id);
-            
+
             return ResponseEntity.ok().body("Usuario eliminado exitosamente");
 
         } catch (Exception e) {

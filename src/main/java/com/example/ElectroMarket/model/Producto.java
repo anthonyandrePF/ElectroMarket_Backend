@@ -32,20 +32,23 @@ public class Producto {
     @Column(nullable = false)
     private Integer stock;
 
+    // 🔵 Relación con Categoria
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "id_categoria")
     private Categoria categoria;
 
+    // 🔵 Relación con Proveedor
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "id_proveedor")
     private Proveedor proveedor;
 
+    // 🟣 Marca ahora es MANY-TO-ONE (relacionada a la tabla marca)
     @ManyToOne(fetch = FetchType.EAGER)
-    @JoinColumn(name = "id_marca")
+    @JoinColumn(name = "id_marca", nullable = false)
     private Marca marca;
 
-    // ✅ Mantén la relación pero con JsonIgnoreProperties
+    // 🔵 Relación con imágenes
     @OneToMany(mappedBy = "producto", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
-    @JsonIgnoreProperties("producto") // ✅ Esto evita la recursión
+    @JsonIgnoreProperties("producto")
     private List<ProductoImagen> imagenes = new ArrayList<>();
 }

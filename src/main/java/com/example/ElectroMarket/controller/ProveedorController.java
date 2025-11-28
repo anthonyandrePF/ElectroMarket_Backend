@@ -39,8 +39,11 @@ public class ProveedorController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> eliminar(@PathVariable Long id) {
-        proveedorService.eliminar(id);
+    public ResponseEntity<?> eliminar(@PathVariable Long id, @RequestParam(name = "force", required = false, defaultValue = "false") boolean force) {
+        proveedorService.eliminar(id, force);
+        if (force) {
+            return ResponseEntity.ok().body(java.util.Map.of("message", "Proveedor eliminado y productos desvinculados"));
+        }
         return ResponseEntity.noContent().build();
     }
 }

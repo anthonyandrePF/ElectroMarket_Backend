@@ -2,6 +2,8 @@ package com.example.ElectroMarket.service.impl;
 
 import com.example.ElectroMarket.model.Categoria;
 import com.example.ElectroMarket.repository.CategoriaRepository;
+import com.example.ElectroMarket.repository.ProductoRepository;
+import com.example.ElectroMarket.exception.BadRequestException;
 import com.example.ElectroMarket.service.CategoriaService;
 
 import lombok.RequiredArgsConstructor;
@@ -15,6 +17,7 @@ import java.util.Optional;
 public class CategoriaServiceImpl implements CategoriaService {
 
     private final CategoriaRepository categoriaRepository;
+    private final ProductoRepository productoRepository;
 
     @Override
     public List<Categoria> listar() {
@@ -28,6 +31,14 @@ public class CategoriaServiceImpl implements CategoriaService {
 
     @Override
     public Categoria guardar(Categoria categoria) {
+        // Validar que no exista una categoría con el mismo nombre
+        if (categoria.getNombre() != null && !categoria.getNombre().isBlank()) {
+            var existeCategoria = categoriaRepository.findByNombreIgnoreCase(categoria.getNombre());
+            if (existeCategoria.isPresent()) {
+                throw new BadRequestException("Ya existe una categoría con el nombre '" + categoria.getNombre() + "'.");
+            }
+        }
+        
         return categoriaRepository.save(categoria);
     }
 
@@ -42,6 +53,12 @@ public class CategoriaServiceImpl implements CategoriaService {
 
     @Override
     public void eliminar(Long id) {
+        var productos = productoRepository.findByCategoria_IdCategoria(id);
+        
+        if (productos != null && !productos.isEmpty()) {
+            throw new BadRequestException("No se puede eliminar la categoría: existen " + productos.size() + " producto(s) asociado(s).");
+        }
+
         categoriaRepository.deleteById(id);
     }
 }

@@ -28,13 +28,17 @@ public class ProductoServiceImpl implements ProductoService {
 
     @Override
     public List<Producto> listarPorCategoria(Long categoriaId) {
-        return productoRepository.findByCategoriaIdCategoria(categoriaId);
+        return productoRepository.findByCategoria_IdCategoria(categoriaId);
     }
 
     @Override
-    public List<Producto> listarPorMarca(Long marcaId) {
-        return productoRepository.findByMarcaIdMarca(marcaId);
+    public List<Producto> listarPorMarca(String nombreMarca) {
+        return productoRepository.findByMarca_Nombre(nombreMarca);
     }
+
+   public List<Producto> listarPorProveedor(Long idProveedor) {
+    return productoRepository.findByProveedor_IdProveedor(idProveedor);
+}
 
     @Override
     public Producto guardar(Producto producto) {
@@ -43,17 +47,19 @@ public class ProductoServiceImpl implements ProductoService {
 
     @Override
     public Producto actualizar(Long id, Producto producto) {
-        return productoRepository.findById(id)
-                .map(p -> {
-                    p.setNombre(producto.getNombre());
-                    p.setDescripcion(producto.getDescripcion());
-                    p.setPrecio(producto.getPrecio());
-                    p.setStock(producto.getStock());
-                    p.setCategoria(producto.getCategoria());
-                    p.setProveedor(producto.getProveedor());
-                    p.setMarca(producto.getMarca());
-                    return productoRepository.save(p);
-                }).orElseThrow(() -> new RuntimeException("Producto no encontrado"));
+        return productoRepository.findById(id).map(p -> {
+
+            p.setNombre(producto.getNombre());
+            p.setDescripcion(producto.getDescripcion());
+            p.setPrecio(producto.getPrecio());
+            p.setStock(producto.getStock());
+            p.setCategoria(producto.getCategoria());
+            p.setProveedor(producto.getProveedor());
+            p.setMarca(producto.getMarca());
+
+            return productoRepository.save(p);
+
+        }).orElseThrow(() -> new RuntimeException("Producto no encontrado"));
     }
 
     @Override

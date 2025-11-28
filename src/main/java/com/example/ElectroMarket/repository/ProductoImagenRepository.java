@@ -11,17 +11,21 @@ import java.util.Optional;
 
 @Repository
 public interface ProductoImagenRepository extends JpaRepository<ProductoImagen, Long> {
-    
+
+    // Obtener todas las imágenes de un producto
     List<ProductoImagen> findByProductoIdProducto(Long idProducto);
-    
+
+    // Obtener la imagen principal
     @Query("SELECT pi FROM ProductoImagen pi WHERE pi.producto.idProducto = ?1 AND pi.principal = 'S'")
     Optional<ProductoImagen> findImagenPrincipalByProductoId(Long idProducto);
-    
+
+    // Eliminar todas las imágenes de un producto
     @Modifying
     @Query("DELETE FROM ProductoImagen pi WHERE pi.producto.idProducto = ?1")
     void deleteByProductoId(Long idProducto);
-    
+
+    // Quitar principal a todas las imágenes de un producto
     @Modifying
-    @Query("UPDATE ProductoImagen pi SET pi.principal = 'N' WHERE pi.producto.idProducto = ?1")
+    @Query("UPDATE ProductoImagen pi SET pi.principal = 'N' WHERE pi.producto.idProducto = ?1 AND pi.principal = 'S'")
     void resetImagenPrincipal(Long idProducto);
 }
